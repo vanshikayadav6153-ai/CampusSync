@@ -17,8 +17,6 @@
       onSelectCampus,
       searchQuery,
       onSearchChange,
-      mobilePreview,
-      onToggleMobile,
       showMcpDrawer,
       onToggleMcp,
       mcpCount
@@ -68,15 +66,6 @@
                 "aria-label": "Select Campus"
               },
               DATA.campuses.map((c) => h("option", { key: c.id, value: c.id }, c.shortName))
-            ),
-            h(
-              "button",
-              {
-                className: "pill-btn",
-                onClick: onToggleMobile,
-                title: "Toggle Mobile App Preview"
-              },
-              mobilePreview ? "Desktop View" : "Mobile App View"
             ),
             h(
               "button",

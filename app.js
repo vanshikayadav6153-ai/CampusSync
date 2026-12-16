@@ -28,7 +28,6 @@
     const [selectedCampusId, setSelectedCampusId] = useState(DATA.campuses[0].id);
     const [activeTab, setActiveTab] = useState("mess-wave");
     const [searchQuery, setSearchQuery] = useState("");
-    const [mobilePreview, setMobilePreview] = useState(false);
     const [showMcpDrawer, setShowMcpDrawer] = useState(true);
     const [toastMsg, setToastMsg] = useState(null);
     const [waveCountdownSecs, setWaveCountdownSecs] = useState(24 * 60 + 18);
@@ -203,15 +202,13 @@
         onSelectCampus: handleSelectCampus,
         searchQuery,
         onSearchChange: setSearchQuery,
-        mobilePreview,
-        onToggleMobile: () => setMobilePreview((v) => !v),
         showMcpDrawer,
         onToggleMcp: () => setShowMcpDrawer((v) => !v),
         mcpCount: mcpLogs.length
       }),
       h(
         "main",
-        { className: "container" + (mobilePreview ? " mobile-frame" : "") },
+        { className: "container" },
         h(C.HeroBanner, { campus: activeCampus, waveCountdownSecs }),
         h(C.NavTabs, { activeTab, onSelectTab: setActiveTab }),
 
