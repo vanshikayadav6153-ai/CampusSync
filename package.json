@@ -1,0 +1,17 @@
+{
+  "name": "swiggy-campussync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Swiggy CampusSync demo with a secure server-side Swiggy MCP proxy",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}

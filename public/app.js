@@ -26,22 +26,21 @@
 
   function App() {
     const [selectedCampusId, setSelectedCampusId] = useState(DATA.campuses[0].id);
-    const [activeTab, setActiveTab] = useState("mess-wave");
+    const [activeTab, setActiveTab] = useState("mess-cart");
     const [searchQuery, setSearchQuery] = useState("");
     const [showMcpDrawer, setShowMcpDrawer] = useState(true);
     const [toastMsg, setToastMsg] = useState(null);
-    const [waveCountdownSecs, setWaveCountdownSecs] = useState(24 * 60 + 18);
+    const [mcpMode, setMcpMode] = useState("simulation_fallback");
 
-    // Tab 1: Mess-Twin & Wave Cart
+    // Tab 1: Mess-Twin & Campus Cart
     const [selectedMenuId, setSelectedMenuId] = useState(DATA.messMenus[0].id);
     const [uploadedMenuUrl, setUploadedMenuUrl] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState("all");
-    const [selectedWaveId, setSelectedWaveId] = useState("w3");
     const [cart, setCart] = useState(loadSavedCart);
     const [selectedCouponCode, setSelectedCouponCode] = useState("CampusPass");
     const [weeklyCap, setWeeklyCap] = useState(650);
-    const [orderPlacedWave, setOrderPlacedWave] = useState(null);
-    const [orderStage, setOrderStage] = useState(0);
+    const [orderPlaced, setOrderPlaced] = useState(null);
+    const [ordering, setOrdering] = useState(false);
 
     // Tab 2: Wing Runner
     const [runnerOrders, setRunnerOrders] = useState(DATA.wingRunnerOrders);
@@ -51,7 +50,8 @@
     const [selectedScenarioId, setSelectedScenarioId] = useState(DATA.clubScenarios[0].id);
     const [customPrompt, setCustomPrompt] = useState(DATA.clubScenarios[0].prompt);
     const [clubExecuted, setClubExecuted] = useState(false);
-    const [selectedSlot, setSelectedSlot] = useState(DATA.clubScenarios[0].slots[1]);
+    const [clubRunning, setClubRunning] = useState(false);
+    const [clubStep, setClubStep] = useState(0);
     const [paidMembers, setPaidMembers] = useState(
       Array.from({ length: 15 }, (_, i) => i < 10)
     );
@@ -62,27 +62,24 @@
     const [runnerPct, setRunnerPct] = useState(60);
 
     // Live Swiggy MCP Trace
-    const [mcpLogs, setMcpLogs] = useState([
-      {
-        server: "https://mcp.swiggy.com/food",
-        tool: "get_addresses + search_menu",
-        time: timestampNow(),
-        detail: "Verified campus geofence (NIT/IIT Hostel BH-3). Loaded sub-₹99 Mess-Upgrade SKUs."
-      },
-      {
-        server: "https://mcp.swiggy.com/im",
-        tool: "search_products",
-        time: timestampNow(),
-        detail: "Synced Instamart hostel essentials eligible for ₹0-MOV 9:15 PM Wave."
-      }
-    ]);
+    const [mcpLogs, setMcpLogs] = useState([]);
 
     useEffect(() => {
-      const id = setInterval(() => {
-        setWaveCountdownSecs((s) => (s > 1 ? s - 1 : 24 * 60 + 18));
-      }, 1000);
-      return () => clearInterval(id);
+      fetch("/api/swiggy-mcp/health")
+        .then((response) => response.json())
+        .then((data) => setMcpMode(data.mode === "live" ? "live" : "simulation_fallback"))
+        .catch(() => setMcpMode("simulation_fallback"));
     }, []);
+
+    useEffect(() => {
+      const query = searchQuery.trim();
+      if (query.length < 2) return undefined;
+      const timer = setTimeout(() => {
+        pushMcpLog("https://mcp.swiggy.com/food", "search_menu", query);
+        pushMcpLog("https://mcp.swiggy.com/im", "search_products", query);
+      }, 450);
+      return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     useEffect(() => {
       try {
@@ -95,8 +92,40 @@
       setTimeout(() => setToastMsg(null), 2600);
     }
 
-    function pushMcpLog(server, tool, detail) {
-      setMcpLogs((prev) => [{ server, tool, time: timestampNow(), detail }, ...prev.slice(0, 18)]);
+    async function pushMcpLog(serverUrl, tool, detail) {
+      const server = new URL(serverUrl).pathname.replace(/^\//, "");
+      const id = "campus-" + Date.now() + "-" + Math.random().toString(16).slice(2, 8);
+      const payload = {
+        jsonrpc: "2.0",
+        id,
+        method: "tools/call",
+        params: { name: tool, arguments: detail && typeof detail === "object" ? detail : { query: String(detail) } }
+      };
+      const entry = { id, server: serverUrl, tool, payload, response: null, time: timestampNow(), latencyMs: null, status: "PENDING", mode: "connecting" };
+      setMcpLogs((prev) => [entry, ...prev].slice(0, 18));
+      const startedAt = performance.now();
+      try {
+        const response = await fetch("/api/swiggy-mcp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ server, method: payload.method, params: payload.params })
+        });
+        const data = await response.json();
+        const latencyMs = Math.round(performance.now() - startedAt);
+        const mode = data.mode === "live" ? "live" : "simulation_fallback";
+        setMcpMode(mode);
+        setMcpLogs((prev) => prev.map((item) => item.id === id
+          ? { ...item, response: data, latencyMs, mode, status: response.ok ? "200 OK" : response.status + " ERROR" }
+          : item));
+        return data;
+      } catch (error) {
+        const latencyMs = Math.round(performance.now() - startedAt);
+        setMcpMode("simulation_fallback");
+        setMcpLogs((prev) => prev.map((item) => item.id === id
+          ? { ...item, response: { error: "API unavailable", message: error.message }, latencyMs, mode: "simulation_fallback", status: "OFFLINE" }
+          : item));
+        return { mode: "simulation_fallback", error: "api_unavailable" };
+      }
     }
 
     const activeCampus = DATA.campuses.find((c) => c.id === selectedCampusId) || DATA.campuses[0];
@@ -104,15 +133,15 @@
     function handleSelectCampus(cid) {
       setSelectedCampusId(cid);
       const cmp = DATA.campuses.find((c) => c.id === cid);
-      pushMcpLog("https://mcp.swiggy.com/food", "get_addresses", "Switched campus geofence to: " + cmp.name);
+      pushMcpLog("https://mcp.swiggy.com/food", "get_addresses", { campus: cmp.name });
       showToast("Switched campus to " + cmp.shortName);
     }
 
     function handleSelectMenu(mid) {
       setSelectedMenuId(mid);
-      setOrderPlacedWave(null);
+      setOrderPlaced(null);
       const m = DATA.messMenus.find((x) => x.id === mid);
-      pushMcpLog("https://mcp.swiggy.com/food", "search_menu", "Mess OCR parsed '" + m.dayLabel + "' (" + m.proteinGrams + "g protein). Updated top-up cards.");
+      pushMcpLog("https://mcp.swiggy.com/food", "search_menu", { query: m.rawItems, menu_day: m.dayLabel, protein_grams: m.proteinGrams });
     }
 
     function handleUploadMenuPhoto(file) {
@@ -124,7 +153,7 @@
     }
 
     function handleAddSku(sku) {
-      setOrderPlacedWave(null);
+      setOrderPlaced(null);
       setCart((prev) => {
         const exists = prev.find((i) => i.id === sku.id);
         if (exists) return prev.map((i) => (i.id === sku.id ? { ...i, qty: i.qty + 1 } : i));
@@ -132,43 +161,57 @@
       });
       const endpoint = sku.domain === "im" ? "https://mcp.swiggy.com/im" : "https://mcp.swiggy.com/food";
       const tool = sku.domain === "im" ? "update_im_cart" : "update_food_cart";
-      pushMcpLog(endpoint, tool, "Added '" + sku.name + "' (₹" + sku.price + ") to ₹0-MOV Wave cart.");
+      pushMcpLog(endpoint, tool, { item_id: sku.id, name: sku.name, price: sku.price, quantity: 1 });
       showToast("Added " + sku.name + " (₹" + sku.price + ")");
     }
 
     function handleRemoveSku(skuId) {
-      setOrderPlacedWave(null);
+      setOrderPlaced(null);
       setCart((prev) => prev.map((i) => (i.id === skuId ? { ...i, qty: i.qty - 1 } : i)).filter((i) => i.qty > 0));
     }
 
     function handleSelectCoupon(code) {
       setSelectedCouponCode(code);
       if (code) {
-        pushMcpLog("https://mcp.swiggy.com/food", "fetch_food_coupons + apply_food_coupon", "Applied student Wave coupon: " + code);
+        pushMcpLog("https://mcp.swiggy.com/food", "search_coupons", { coupon_code: code });
         showToast("Coupon " + code + " applied!");
       }
     }
 
-    function handleCheckoutWave(wave, finalPay) {
-      setOrderPlacedWave({ waveTime: wave.time, poolCount: wave.joined + 1 });
-      setOrderStage(0);
-      pushMcpLog("https://mcp.swiggy.com/food", "place_food_order", "Individual payment ₹" + finalPay + " locked in " + wave.time + " Wave (" + (wave.joined + 1) + " pooled peers).");
-      showToast("Locked in " + wave.time + " Wave! ₹0 Delivery Paid.");
-    }
-
-    function handleAdvanceOrderStage() {
-      setOrderStage((s) => (s < 3 ? s + 1 : 0));
+    async function handleCheckout(finalPay) {
+      setOrdering(true);
+      const result = await pushMcpLog("https://mcp.swiggy.com/food", "place_food_order", {
+        items: cart.map(({ id, name, price, qty }) => ({ id, name, price, quantity: qty })),
+        total: finalPay,
+        currency: "INR",
+        campus: activeCampus.name
+      });
+      const content = result && result.result && result.result.structuredContent;
+      const failed = Boolean(result && (result.error || (result.result && result.result.isError)));
+      const status = failed ? "Request needs attention" : result && result.mode === "live" ? "Sent to Swiggy MCP" : "Demo request only";
+      setOrderPlaced({ status, total: finalPay, orderId: content && content.orderId, mode: result && result.mode });
+      setOrdering(false);
+      showToast(failed ? "MCP could not accept the request." : result && result.mode === "live" ? "Order request sent to Swiggy MCP." : "Demo response received; no Swiggy order was placed.");
     }
 
     function handleScanTote() {
       setToteScanned(true);
-      pushMcpLog("https://mcp.swiggy.com/food", "get_food_delivery_status", "Gate QR Tote #TOTE-BH3-915 scanned by Student Wing Runner in 2.4 mins.");
+      pushMcpLog("https://mcp.swiggy.com/food", "get_food_delivery_status", { tote_id: "TOTE-BH3", action: "scan" });
       showToast("Gate Tote QR scanned! Ready for hostel drops.");
     }
 
-    function handleDeliverOrder(code) {
+    async function handleDeliverOrder(code) {
+      const order = DATA.wingRunnerOrders.find((item) => item.code === code);
+      const result = await pushMcpLog("https://mcp.swiggy.com/food", "get_food_delivery_status", {
+        order_code: code,
+        otp: order && order.otp,
+        action: "verify_delivery"
+      });
+      if (result && result.result && result.result.isError) {
+        showToast("Delivery verification failed. Please retry.");
+        return;
+      }
       setRunnerOrders((prev) => prev.map((o) => (o.code === code ? { ...o, delivered: true } : o)));
-      pushMcpLog("https://mcp.swiggy.com/food", "get_food_delivery_status", "OTP verified for " + code + ". Credited ₹10 to Wing-Runner wallet.");
       showToast("OTP Verified (" + code + ") • +₹10 credited!");
     }
 
@@ -181,16 +224,26 @@
       setSelectedScenarioId(sid);
       const sc = DATA.clubScenarios.find((s) => s.id === sid);
       setCustomPrompt(sc.prompt);
-      setSelectedSlot(sc.slots[1] || sc.slots[0]);
       setClubExecuted(false);
     }
 
-    function handleRunClubAgent(scenario) {
-      setClubExecuted(true);
-      scenario.mcpFlow.forEach((step) => {
-        pushMcpLog(step.server, step.tool, step.payload);
-      });
-      showToast("ClubPass MCP Agent booked " + scenario.venueName + "!");
+    async function handleRunClubAgent(scenario) {
+      setClubExecuted(false);
+      setClubRunning(true);
+      setClubStep(0);
+      let requestMode = "simulation_fallback";
+      let failed = false;
+      for (let i = 0; i < scenario.mcpFlow.length; i += 1) {
+        setClubStep(Math.min(3, Math.floor((i * 3) / scenario.mcpFlow.length) + 1));
+        const step = scenario.mcpFlow[i];
+        const result = await pushMcpLog(step.server, step.tool, step.params);
+        if (result && result.mode === "live") requestMode = "live";
+        if (result && (result.error || (result.result && result.result.isError))) failed = true;
+      }
+      setClubStep(3);
+      setClubRunning(false);
+      setClubExecuted(!failed);
+      showToast(failed ? "Some MCP requests need attention." : requestMode === "live" ? "MCP requests sent. Confirm provider acceptance." : "Demo plan generated; no reservation was made.");
     }
 
     return h(
@@ -198,6 +251,7 @@
       null,
       h(C.Navbar, {
         selectedCampusId,
+        mcpMode,
         campus: activeCampus,
         onSelectCampus: handleSelectCampus,
         searchQuery,
@@ -209,20 +263,19 @@
       h(
         "main",
         { className: "container" },
-        h(C.HeroBanner, { campus: activeCampus, waveCountdownSecs }),
+        h(C.HeroBanner, { campus: activeCampus }),
         h(C.NavTabs, { activeTab, onSelectTab: setActiveTab }),
 
-        activeTab === "mess-wave"
-          ? h(C.MessTwinWaveTab, {
+        activeTab === "mess-cart"
+          ? h(C.MessCartTab, {
               selectedMenuId,
               onSelectMenu: handleSelectMenu,
               uploadedMenuUrl,
+              campus: activeCampus,
               onUploadMenuPhoto: handleUploadMenuPhoto,
               selectedCategory,
               onSelectCategory: setSelectedCategory,
               searchQuery,
-              selectedWaveId,
-              onSelectWave: setSelectedWaveId,
               cart,
               onAddSku: handleAddSku,
               onRemoveSku: handleRemoveSku,
@@ -230,10 +283,9 @@
               onSelectCoupon: handleSelectCoupon,
               weeklyCap,
               onChangeCap: setWeeklyCap,
-              onCheckoutWave: handleCheckoutWave,
-              orderPlacedWave,
-              orderStage,
-              onAdvanceOrderStage: handleAdvanceOrderStage
+              onCheckout: handleCheckout,
+              ordering,
+              orderPlaced
             })
           : null,
 
@@ -256,8 +308,8 @@
               customPrompt,
               onChangePrompt: setCustomPrompt,
               clubExecuted,
-              selectedSlot,
-              onSelectSlot: setSelectedSlot,
+              clubRunning,
+              clubStep,
               paidMembers,
               onToggleMemberPaid: (idx) => setPaidMembers((p) => p.map((v, i) => (i === idx ? !v : v))),
               onPayAllMembers: () => {

@@ -4,12 +4,6 @@
   const h = React.createElement;
   const DATA = window.CAMPUS_DATA;
 
-  function formatTimer(secs) {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return String(m).padStart(2, "0") + "m " + String(s).padStart(2, "0") + "s";
-  }
-
   window.CampusComponents = {
     Navbar: function ({
       selectedCampusId,
@@ -19,7 +13,8 @@
       onSearchChange,
       showMcpDrawer,
       onToggleMcp,
-      mcpCount
+      mcpCount,
+      mcpMode
     }) {
       return h(
         "header",
@@ -57,6 +52,7 @@
           h(
             "div",
             { className: "topbar-controls" },
+            h("span", { className: "connection-pill " + (mcpMode === "live" ? "live" : "simulation") }, mcpMode === "live" ? "LIVE MCP CONNECTED" : "SIMULATION MODE"),
             h(
               "select",
               {
@@ -87,19 +83,14 @@
       );
     },
 
-    HeroBanner: function ({ campus, waveCountdownSecs }) {
+    HeroBanner: function ({ campus }) {
       return h(
         "section",
         { className: "hero-banner" },
         h(
           "div",
           { className: "hero-left" },
-          h(
-            "div",
-            { className: "hero-kicker" },
-            h("span", { className: "live-dot" }),
-            "NEXT 9:15 PM WAVE CLOSES IN " + formatTimer(waveCountdownSecs)
-          ),
+          h("div", { className: "hero-kicker" }, h("span", { className: "live-dot" }), "CAMPUS FOOD DELIVERY • ZERO DELIVERY FEE"),
           h("h1", null, "Upgrade Tonight's Hostel Mess from ₹35 — Zero Delivery Fee"),
           h(
             "p",
@@ -130,7 +121,7 @@
 
     NavTabs: function ({ activeTab, onSelectTab }) {
       const tabs = [
-        { id: "mess-wave", step: "1 • Student Storefront", title: "Mess-Twin & Wave Cart", desc: "OCR mess menu • Sub-₹99 food cards" },
+        { id: "mess-cart", step: "1 • Student Storefront", title: "Mess-Twin & Campus Cart", desc: "OCR mess menu • Sub-₹99 food cards" },
         { id: "wing-runner", step: "2 • Gate-to-Hostel", title: "Peer Wing-Runner Relay", desc: "Live route map • OTP ₹10/bag relay" },
         { id: "clubpass", step: "3 • Clubs & Dineout", title: "ClubPass Squad Agent", desc: "Dineout + Scenes + GST fest drops" },
         { id: "economics", step: "4 • Judge Simulator", title: "Unit Economics & Scale", desc: "Live SVG charts • 150-campus model" }
@@ -154,16 +145,15 @@
       );
     },
 
-    MessTwinWaveTab: function ({
+    MessCartTab: function ({
       selectedMenuId,
       onSelectMenu,
       uploadedMenuUrl,
+      campus,
       onUploadMenuPhoto,
       selectedCategory,
       onSelectCategory,
       searchQuery,
-      selectedWaveId,
-      onSelectWave,
       cart,
       onAddSku,
       onRemoveSku,
@@ -171,13 +161,11 @@
       onSelectCoupon,
       weeklyCap,
       onChangeCap,
-      onCheckoutWave,
-      orderPlacedWave,
-      orderStage,
-      onAdvanceOrderStage
+      onCheckout,
+      ordering,
+      orderPlaced
     }) {
       const menu = DATA.messMenus.find((m) => m.id === selectedMenuId) || DATA.messMenus[0];
-      const wave = DATA.waves.find((w) => w.id === selectedWaveId) || DATA.waves[2];
       const couponObj = DATA.coupons.find((c) => c.code === selectedCouponCode) || null;
 
       const filteredSkus = DATA.skus.filter((sku) => {
@@ -199,7 +187,7 @@
       return h(
         "div",
         { className: "grid-2" },
-        // LEFT: Mess Scanner + Wave Windows + Visual Food Cards
+        // LEFT: Mess Scanner + Visual Food Cards
         h(
           "div",
           null,
@@ -270,27 +258,6 @@
               h("strong", null, menu.gapStatus === "gap" ? "AI Mess Gap Alert: " : "Balanced Mess Day: "),
               menu.gapMessage
             ),
-            h(
-              "div",
-              { className: "card-header", style: { marginTop: "6px" } },
-              h("div", { className: "card-title" }, "Select Your Campus Wave Window (₹0 Delivery)"),
-              h("span", { className: "badge badge-green" }, "Individual Checkout • Pooled Rider")
-            ),
-            h(
-              "div",
-              { className: "wave-grid" },
-              DATA.waves.map((w) => {
-                const pct = Math.min(100, Math.round((w.joined / w.capacity) * 100));
-                return h(
-                  "div",
-                  { key: w.id, className: "wave-card" + (w.id === selectedWaveId ? " selected" : ""), onClick: () => onSelectWave(w.id) },
-                  h("div", { className: "wave-time" }, w.time + " • " + w.title),
-                  h("div", { className: "wave-meta" }, w.cutoff + " • " + w.dropZone),
-                  h("div", { className: "wave-meta" }, h("strong", null, w.joined + "/" + w.capacity + " hostelmates joined")),
-                  h("div", { className: "progress-track" }, h("div", { className: "progress-fill", style: { width: pct + "%" } }))
-                );
-              })
-            )
           ),
 
           // Visual Swiggy Food Card Grid
@@ -409,10 +376,10 @@
             h(
               "div",
               { className: "card-header" },
-              h("div", { className: "card-title" }, "Wave Cart & Budget Guardrail"),
-              h("span", { className: "badge badge-green" }, wave.time + " Slot")
+              h("div", { className: "card-title" }, "Your Cart & Budget"),
+              h("span", { className: "badge badge-green" }, "₹0 MOV")
             ),
-            h("p", { className: "section-sub" }, "Drop Point: ", h("strong", null, wave.dropZone), " • ", wave.joined + " peers pooled"),
+            h("p", { className: "section-sub" }, "Campus: ", h("strong", null, campus.shortName), " • Delivery fee waived"),
 
             h(
               "div",
@@ -431,7 +398,7 @@
             ),
 
             cart.length === 0
-              ? h("div", { style: { padding: "22px 0", textAlign: "center", color: "#686B78", fontSize: "13px" } }, "Your Wave cart is empty. Tap + ADD on any dish or Instamart snack!")
+              ? h("div", { style: { padding: "22px 0", textAlign: "center", color: "#686B78", fontSize: "13px" } }, "Your cart is empty. Add a dish or Instamart item to get started.")
               : h(
                   "div",
                   null,
@@ -482,7 +449,7 @@
                   h(
                     "div",
                     { className: "summary-row" },
-                    h("span", null, "Campus Wave Delivery"),
+                    h("span", null, "Delivery"),
                     h("span", { style: { color: "#1BA672", fontWeight: 800 } }, h("span", { className: "strike" }, "₹" + normalFees), "₹0 FREE")
                   ),
                   h(
@@ -497,30 +464,19 @@
                     {
                       className: "btn btn-primary",
                       style: { width: "100%", marginTop: "12px", padding: "12px", fontSize: "14px" },
-                      onClick: () => onCheckoutWave(wave, finalPay)
+                      disabled: ordering || cart.length === 0,
+                      onClick: () => onCheckout(finalPay)
                     },
-                    "Pay ₹" + finalPay + " & Join " + wave.time + " Wave"
+                    ordering ? "Sending order request…" : "Place order • ₹" + finalPay
                   )
                 ),
 
-            orderPlacedWave
+            orderPlaced
               ? h(
                   "div",
                   { className: "alert-ok", style: { marginTop: "14px", marginBottom: 0 } },
-                  h(
-                    "div",
-                    { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } },
-                    h("strong", null, "Order #WV-905 Live (" + orderPlacedWave.waveTime + ")"),
-                    h("button", { className: "btn btn-green btn-sm", onClick: onAdvanceOrderStage }, "Simulate Next Step →")
-                  ),
-                  h("div", { style: { fontSize: "11.5px", marginTop: "3px" } }, "Pooled with " + orderPlacedWave.poolCount + " campus peers • Saved ₹40 on delivery & MOV!"),
-                  h(
-                    "div",
-                    { className: "tracker-steps" },
-                    ["1. Pooled", "2. Cooking", "3. Gate Scan", "4. BH-3 Drop"].map((lbl, idx) =>
-                      h("div", { key: idx, className: "tracker-node" + (orderStage >= idx ? " active" : "") }, lbl)
-                    )
-                  )
+                  h("strong", null, (orderPlaced.orderId || "Order request") + " • " + orderPlaced.status),
+                  h("div", { style: { fontSize: "11.5px", marginTop: "3px" } }, "Total ₹" + orderPlaced.total + " • " + (orderPlaced.mode === "live" ? "Provider response" : "Local simulation only; no Swiggy order was placed."))
                 )
               : null
           )
@@ -557,7 +513,7 @@
             h("line", { x1: "55", y1: "95", x2: "215", y2: "95", stroke: "#FC8019", strokeWidth: "4" }),
             h("circle", { cx: "55", cy: "95", r: "16", fill: "#FC8019" }),
             h("text", { x: "55", y: "99", textAnchor: "middle", fontSize: "11", fontWeight: "800", fill: "#fff" }, "🍳"),
-            h("text", { x: "55", y: "130", textAnchor: "middle", fontSize: "10.5", fontWeight: "700", fill: "#16181F" }, "Wave Kitchen"),
+            h("text", { x: "55", y: "130", textAnchor: "middle", fontSize: "10.5", fontWeight: "700", fill: "#16181F" }, "Campus Kitchen"),
             h("text", { x: "135", y: "84", textAnchor: "middle", fontSize: "10", fontWeight: "700", fill: "#E26A08" }, "1 Bulk Rider (12 bags)"),
             // Gate Handover Node
             h("circle", { cx: "225", cy: "95", r: "18", fill: "#16181F" }),
@@ -587,7 +543,7 @@
             "div",
             { className: "timeline-step done" },
             h("div", { className: "step-num" }, "1"),
-            h("div", null, h("strong", null, "Wave Kitchen Bulk Pickup (8:50 PM)"), h("div", { className: "food-vendor" }, "1 Swiggy rider picks up 12 tamper-sealed parcels in one stop."))
+            h("div", null, h("strong", null, "Campus Kitchen Bulk Pickup"), h("div", { className: "food-vendor" }, "1 Swiggy rider picks up 12 tamper-sealed parcels in one stop."))
           ),
           h(
             "div",
@@ -657,8 +613,8 @@
       customPrompt,
       onChangePrompt,
       clubExecuted,
-      selectedSlot,
-      onSelectSlot,
+      clubStep,
+      clubRunning,
       paidMembers,
       onToggleMemberPaid,
       onPayAllMembers
@@ -690,7 +646,7 @@
             "div",
             { className: "prompt-bar" },
             h("input", { className: "prompt-input", value: customPrompt, onChange: (ev) => onChangePrompt(ev.target.value) }),
-            h("button", { className: "btn btn-primary", onClick: () => onRunAgent(scenario) }, "Run Squad Agent")
+            h("button", { className: "btn btn-primary", disabled: clubRunning, onClick: () => onRunAgent(scenario) }, clubRunning ? "Running MCP steps…" : "Run Squad Agent")
           ),
           h(
             "div",
@@ -705,14 +661,7 @@
               ),
               h("div", { className: "food-vendor" }, scenario.venueSub),
               h("p", { style: { fontSize: "12.5px", marginTop: "6px", color: "#3D4152" } }, scenario.dealText),
-              h(
-                "div",
-                { style: { display: "flex", gap: "8px", marginTop: "10px", alignItems: "center", flexWrap: "wrap" } },
-                h("span", { style: { fontSize: "12px", fontWeight: 700 } }, "Confirmed Slot:"),
-                scenario.slots.map((sl) =>
-                  h("button", { key: sl, className: "chip" + (selectedSlot === sl ? " selected" : ""), onClick: () => onSelectSlot(sl) }, sl)
-                )
-              )
+              h("div", { className: "section-sub", style: { marginTop: "8px" } }, "Reservation request: tonight / next available")
             )
           ),
           h(
@@ -721,7 +670,7 @@
             h("strong", { style: { color: "#FDBA74" } }, "3-Step Squad MCP Pipeline:"),
             h("div", { className: "mcp-pipeline" + (clubExecuted ? " executed" : "") },
               ["1. Discover · Dineout + Scenes", "2. Fulfill · Food + Instamart", "3. Confirm · Split + GST Invoice"].map((label, index) =>
-                h("div", { key: index, className: "pipeline-step" + (clubExecuted ? " complete" : "") }, label)
+                h("div", { key: index, className: "pipeline-step" + (clubExecuted || clubStep > index + 1 ? " complete" : "") + (clubRunning && clubStep === index + 1 ? " active" : "") }, label)
               )
             ),
             scenario.mcpFlow.map((step, i) =>
@@ -729,7 +678,7 @@
                 "div",
                 { key: i, style: { marginTop: "7px", paddingLeft: "8px", borderLeft: "2px solid #7C3AED" } },
                 h("div", null, h("span", { style: { color: "#38BDF8", fontWeight: 700 } }, step.server), " → ", h("span", { style: { color: "#FDBA74" } }, step.tool)),
-                h("div", { style: { color: "#94A3B8", fontFamily: "Consolas, monospace", fontSize: "11px" } }, step.payload)
+                h("div", { style: { color: "#94A3B8", fontFamily: "Consolas, monospace", fontSize: "11px" } }, JSON.stringify(step.params))
               )
             )
           )
@@ -746,7 +695,7 @@
               "div",
               { className: "card-header" },
               h("div", { className: "card-title" }, "Squad UPI Split & Treasury Invoice"),
-              h("span", { className: "badge " + (clubExecuted ? "badge-green" : "badge-orange") }, clubExecuted ? "✓ Booked via MCP" : "Ready")
+              h("span", { className: "badge " + (clubExecuted ? "badge-green" : "badge-orange") }, clubExecuted ? "✓ Plan generated" : clubRunning ? "MCP requests running" : "Ready")
             ),
             h("div", { className: "alert-ok" }, h("strong", null, "Scenes / Sponsor Bonus: "), scenario.scenesAddon),
             h(
@@ -775,12 +724,13 @@
               "div",
               { className: "invoice-box" },
               h("div", { style: { fontWeight: 800, marginBottom: "6px", fontSize: "13.5px" } }, "Swiggy ClubPass Tax & Split Summary"),
-              h("div", { className: "summary-row" }, h("span", null, "Party Size & Slot"), h("span", null, scenario.headcount + " Students • " + selectedSlot)),
+              h("div", { className: "summary-row" }, h("span", null, "Party Size"), h("span", null, scenario.headcount + " Students")),
               h("div", { className: "summary-row" }, h("span", null, "Per-Student Cap"), h("span", { style: { color: "#1BA672", fontWeight: 800 } }, "₹" + scenario.perHead + " / head")),
               h("div", { className: "summary-row" }, h("span", null, "Treasury GSTIN"), h("span", null, scenario.gstNo)),
               h("div", { className: "summary-row" }, h("span", null, "Taxable Subtotal"), h("span", null, "₹" + Math.round(scenario.totalBill / 1.05).toLocaleString("en-IN"))),
               h("div", { className: "summary-row" }, h("span", null, "GST (5%)"), h("span", null, "₹" + (scenario.totalBill - Math.round(scenario.totalBill / 1.05)).toLocaleString("en-IN"))),
               h("div", { className: "summary-total" }, h("span", null, "Total Consolidated Bill"), h("span", null, "₹" + scenario.totalBill.toLocaleString("en-IN"))),
+              h("button", { className: "btn btn-outline invoice-print-btn", onClick: () => window.print() }, "Print / Save invoice as PDF"),
               h("div", { style: { marginTop: "8px", fontSize: "11.5px", color: "#3D4152" } }, scenario.sponsorText)
             )
           )
@@ -794,23 +744,23 @@
       const stdPg = 5.8;
       const stdNet = -15.6;
 
-      const waveRev = Number((avgTicket * 0.22 + 5 + 4).toFixed(1));
-      const waveRiderPerOrder = (55 + 3.75 * batchSize) / batchSize;
-      const waveRunnerPerOrder = 10 * (runnerPct / 100);
-      const wavePg = avgTicket * 0.025 + 2.0;
-      const waveNet = Number((waveRev - waveRiderPerOrder - waveRunnerPerOrder - wavePg).toFixed(1));
-      const tripNet = Math.round(waveNet * batchSize);
+      const campusRev = Number((avgTicket * 0.22 + 5 + 4).toFixed(1));
+      const campusRiderPerOrder = (55 + 3.75 * batchSize) / batchSize;
+      const campusRunnerPerOrder = 10 * (runnerPct / 100);
+      const campusPg = avgTicket * 0.025 + 2.0;
+      const campusNet = Number((campusRev - campusRiderPerOrder - campusRunnerPerOrder - campusPg).toFixed(1));
+      const tripNet = Math.round(campusNet * batchSize);
 
       const monthlyNetworkOrders = 1200000;
       const monthlyNetworkGmvCr = Number(((monthlyNetworkOrders * avgTicket) / 10000000).toFixed(1));
-      const monthlyNetworkCmCr = Number(((monthlyNetworkOrders * waveNet) / 10000000).toFixed(2));
+      const monthlyNetworkCmCr = Number(((monthlyNetworkOrders * campusNet) / 10000000).toFixed(2));
 
       // Live SVG bar heights for dynamic visual chart
       const bars = [
-        { lbl: "Gross Rev", std: stdRev, wav: waveRev },
-        { lbl: "Rider Cost", std: -stdRider, wav: -waveRiderPerOrder },
-        { lbl: "Wing Runner", std: 0, wav: -waveRunnerPerOrder },
-        { lbl: "Net Margin", std: stdNet, wav: waveNet }
+        { lbl: "Gross Rev", std: stdRev, camp: campusRev },
+        { lbl: "Rider Cost", std: -stdRider, camp: -campusRiderPerOrder },
+        { lbl: "Wing Runner", std: 0, camp: -campusRunnerPerOrder },
+        { lbl: "Net Margin", std: stdNet, camp: campusNet }
       ];
 
       function yPos(val) {
@@ -833,7 +783,7 @@
           h(
             "div",
             { className: "slider-wrap" },
-            h("div", { className: "slider-label" }, h("span", null, "Pooled Orders per Campus Wave Rider"), h("span", null, batchSize + " orders / trip")),
+            h("div", { className: "slider-label" }, h("span", null, "Pooled Orders per Campus Batch Rider"), h("span", null, batchSize + " orders / trip")),
             h("input", { type: "range", min: 2, max: 24, step: 1, value: batchSize, onChange: (e) => onChangeBatch(Number(e.target.value)) })
           ),
           h(
@@ -851,19 +801,19 @@
           h(
             "div",
             { className: "kpi-grid" },
-            h("div", { className: "kpi-box" }, h("div", { className: "kpi-val " + (waveNet >= 0 ? "green" : "red") }, "₹" + (waveNet >= 0 ? "+" : "") + waveNet.toFixed(1)), h("div", { className: "kpi-lbl" }, "Net Margin / Order")),
-            h("div", { className: "kpi-box" }, h("div", { className: "kpi-val " + (tripNet >= 0 ? "green" : "red") }, "₹" + (tripNet >= 0 ? "+" : "") + tripNet), h("div", { className: "kpi-lbl" }, "Profit / Wave Trip")),
+            h("div", { className: "kpi-box" }, h("div", { className: "kpi-val " + (campusNet >= 0 ? "green" : "red") }, "₹" + (campusNet >= 0 ? "+" : "") + campusNet.toFixed(1)), h("div", { className: "kpi-lbl" }, "Net Margin / Order")),
+            h("div", { className: "kpi-box" }, h("div", { className: "kpi-val " + (tripNet >= 0 ? "green" : "red") }, "₹" + (tripNet >= 0 ? "+" : "") + tripNet), h("div", { className: "kpi-lbl" }, "Profit / Campus Batch")),
             h("div", { className: "kpi-box" }, h("div", { className: "kpi-val orange" }, "₹" + monthlyNetworkGmvCr + " Cr"), h("div", { className: "kpi-lbl" }, "150-Campus Mo. GMV"))
           ),
           h(
             "div",
-            { className: waveNet >= 0 ? "alert-ok" : "alert-gap", style: { marginBottom: 0 } },
-            waveNet >= 0
+            { className: campusNet >= 0 ? "alert-ok" : "alert-gap", style: { marginBottom: 0 } },
+            campusNet >= 0
               ? h("strong", null, "Contribution Positive! ")
               : h("strong", null, "Below Break-Even (~5 orders): "),
-            waveNet >= 0
-              ? "At " + batchSize + " orders/Wave, Swiggy generates ₹+" + monthlyNetworkCmCr + " Cr/mo net contribution across 150 campuses with ₹0 student delivery fee."
-              : "Wave Cutoff Guardrail auto-merges Waves with <5 orders so Swiggy never dispatches a loss-making batch."
+            campusNet >= 0
+              ? "At " + batchSize + " orders per campus batch, Swiggy generates ₹+" + monthlyNetworkCmCr + " Cr/mo net contribution across 150 campuses with ₹0 student delivery fee."
+              : "Order batching keeps low-volume campus deliveries efficient so Swiggy never dispatches a loss-making batch."
           )
         ),
 
@@ -873,7 +823,7 @@
           h(
             "div",
             { className: "card-header" },
-            h("div", { className: "card-title" }, "Live P&L Chart: Standalone vs. CampusSync Wave"),
+            h("div", { className: "card-title" }, "Live P&L Chart: Standalone vs. CampusSync Campus Batch"),
             h("span", { className: "badge badge-green" }, "Updates as You Drag")
           ),
           // Dynamic SVG Comparison Chart
@@ -886,15 +836,15 @@
               const cx = 100 + i * 110;
               const hStd = Math.abs(yPos(b.std) - 95);
               const yStd = b.std >= 0 ? yPos(b.std) : 95;
-              const hWav = Math.abs(yPos(b.wav) - 95);
-              const yWav = b.wav >= 0 ? yPos(b.wav) : 95;
+              const hWav = Math.abs(yPos(b.camp) - 95);
+              const yWav = b.camp >= 0 ? yPos(b.camp) : 95;
               return h(
                 "g",
                 { key: b.lbl },
                 h("rect", { x: cx - 28, y: yStd, width: "24", height: Math.max(2, hStd), rx: "4", fill: b.std < 0 ? "#E11D48" : "#94A3B8" }),
-                h("rect", { x: cx + 2, y: yWav, width: "24", height: Math.max(2, hWav), rx: "4", fill: b.wav < 0 ? "#FC8019" : "#1BA672" }),
+                h("rect", { x: cx + 2, y: yWav, width: "24", height: Math.max(2, hWav), rx: "4", fill: b.camp < 0 ? "#FC8019" : "#1BA672" }),
                 h("text", { x: cx - 16, y: b.std >= 0 ? yStd - 4 : yStd + hStd + 11, textAnchor: "middle", fontSize: "9.5", fontWeight: "700", fill: "#3D4152" }, "₹" + b.std),
-                h("text", { x: cx + 14, y: b.wav >= 0 ? yWav - 4 : yWav + hWav + 11, textAnchor: "middle", fontSize: "9.5", fontWeight: "800", fill: "#16181F" }, "₹" + b.wav),
+                h("text", { x: cx + 14, y: b.camp >= 0 ? yWav - 4 : yWav + hWav + 11, textAnchor: "middle", fontSize: "9.5", fontWeight: "800", fill: "#16181F" }, "₹" + b.camp),
                 h("text", { x: cx, y: "186", textAnchor: "middle", fontSize: "10.5", fontWeight: "700", fill: "#16181F" }, b.lbl)
               );
             })
@@ -902,20 +852,20 @@
           h(
             "table",
             { className: "econ-table" },
-            h("thead", null, h("tr", null, h("th", null, "Per-Order Line Item"), h("th", null, "Standard (₹110)"), h("th", null, "Wave (₹" + avgTicket + ")"))),
+            h("thead", null, h("tr", null, h("th", null, "Per-Order Line Item"), h("th", null, "Standard (₹110)"), h("th", null, "Campus (₹" + avgTicket + ")"))),
             h(
               "tbody",
               null,
-              h("tr", null, h("td", null, "Gross Revenue (Comm + Fees)"), h("td", null, "+₹" + stdRev), h("td", null, "+₹" + waveRev)),
-              h("tr", null, h("td", null, "Rider Delivery Cost / Order"), h("td", { style: { color: "#E11D48" } }, "−₹" + stdRider), h("td", null, "−₹" + waveRiderPerOrder)),
-              h("tr", null, h("td", null, "Peer Wing-Runner Relay"), h("td", null, "₹0.0"), h("td", null, "−₹" + waveRunnerPerOrder)),
-              h("tr", null, h("td", null, "PG & Spoilage Buffer"), h("td", null, "−₹" + stdPg), h("td", null, "−₹" + wavePg)),
+              h("tr", null, h("td", null, "Gross Revenue (Comm + Fees)"), h("td", null, "+₹" + stdRev), h("td", null, "+₹" + campusRev)),
+              h("tr", null, h("td", null, "Rider Delivery Cost / Order"), h("td", { style: { color: "#E11D48" } }, "−₹" + stdRider), h("td", null, "−₹" + campusRiderPerOrder)),
+              h("tr", null, h("td", null, "Peer Wing-Runner Relay"), h("td", null, "₹0.0"), h("td", null, "−₹" + campusRunnerPerOrder)),
+              h("tr", null, h("td", null, "PG & Spoilage Buffer"), h("td", null, "−₹" + stdPg), h("td", null, "−₹" + campusPg)),
               h(
                 "tr",
                 { className: "highlight" },
                 h("td", null, "Net Contribution Margin"),
                 h("td", { style: { color: "#E11D48" } }, "₹" + stdNet.toFixed(1)),
-                h("td", { style: { color: waveNet >= 0 ? "#1BA672" : "#E11D48" } }, "₹" + (waveNet >= 0 ? "+" : "") + waveNet)
+                h("td", { style: { color: campusNet >= 0 ? "#1BA672" : "#E11D48" } }, "₹" + (campusNet >= 0 ? "+" : "") + campusNet)
               )
             )
           )
@@ -930,25 +880,33 @@
         h(
           "div",
           { className: "mcp-drawer-hdr" },
-          h("div", null, h("strong", null, "Live Swiggy Builders Club MCP Inspector "), h("span", { style: { fontSize: "12px", color: "#94A3B8" } }, "(JSON-RPC 2.0 • OAuth 2.1 PKCE • 4 Endpoints)")),
+          h("div", null, h("strong", null, "Live Swiggy MCP Inspector "), h("span", { style: { fontSize: "12px", color: "#94A3B8" } }, "(JSON-RPC 2.0 • Server-side token proxy)")),
           h("button", { className: "btn btn-outline btn-sm", style: { background: "#1E293B", color: "#E2E8F0", borderColor: "#475569" }, onClick: onClear }, "Clear Trace")
         ),
         h(
           "div",
           { className: "mcp-logs" },
-          logs.map((log, idx) =>
+          logs.map((log) =>
             h(
               "div",
-              { key: idx, className: "mcp-entry" },
+              { key: log.id, className: "mcp-entry" },
               h(
                 "div",
                 { className: "mcp-entry-meta" },
                 h("span", null, h("span", { className: "mcp-endpoint" }, log.server), " • ", h("span", { className: "mcp-tool" }, log.tool)),
-                h("span", null, log.time + " • 200 OK")
+                h("span", null, log.time + " • " + log.status + (log.latencyMs == null ? "" : " • " + log.latencyMs + " ms"))
               ),
-              h("div", null, log.detail)
+              h("span", { className: "trace-mode " + (log.mode === "live" ? "live" : "fallback") }, log.mode === "live" ? "LIVE" : log.mode === "connecting" ? "CONNECTING" : "FALLBACK"),
+              h("details", { className: "trace-details" },
+                h("summary", null, "JSON-RPC request / response"),
+                h("div", { className: "trace-json-label" }, "Request"),
+                h("pre", null, JSON.stringify(log.payload, null, 2)),
+                h("div", { className: "trace-json-label" }, "Response"),
+                h("pre", null, log.response ? JSON.stringify(log.response, null, 2) : "Waiting for response…")
+              )
             )
-          )
+          ),
+          logs.length === 0 ? h("div", { className: "mcp-empty" }, "MCP calls appear here when you search, add an item, place an order, or run the Squad Agent.") : null
         )
       );
     }

@@ -3,11 +3,11 @@
 window.CAMPUS_DATA = {
   campuses: [
     {
-      id: "iit-nit",
-      name: "NIT Trichy / IIT Walled Campus (Hostel BH-3)",
-      shortName: "NIT / IIT Hostel BH-3",
-      gateRule: "External bikes stop at Main Gate Buffer; 1.4 km walk to hostels",
-      runnerMode: "Peer Wing-Runner Relay (Inside Hostel Corridors)"
+      id: "abes-walled",
+      name: "ABES Engineering College / Walled Campus",
+      shortName: "ABES Walled Campus",
+      gateRule: "External riders stop at the main gate; campus runners handle hostel delivery",
+      runnerMode: "1-Scan Gate Handover + Peer Wing-Runner Relay"
     },
     {
       id: "mega-private",
@@ -20,8 +20,8 @@ window.CAMPUS_DATA = {
       id: "urban-du",
       name: "DU North Campus / Urban College Cluster",
       shortName: "DU North Campus Quad",
-      gateRule: "50-min lecture breaks; zero delivery parking inside college gates",
-      runnerMode: "1:15 PM Quad-Gate Pickup (Zero Runner Fee)"
+      gateRule: "Dense urban campus; zero delivery parking inside college gates",
+      runnerMode: "Quad-Gate Pickup (Zero Runner Fee)"
     }
   ],
 
@@ -42,7 +42,7 @@ window.CAMPUS_DATA = {
       targetProtein: 35,
       tasteScore: "4.1 / 10",
       gapStatus: "gap",
-      gapMessage: "Protein Deficit (-24g vs 35g target). Don't skip your prepaid mess—add a ₹69–₹89 high-protein top-up to the 9:15 PM Wave!",
+      gapMessage: "Protein Deficit (-24g vs 35g target). Keep your prepaid mess and add a ₹49–₹89 high-protein option.",
       recommendedIds: ["egg-bhurji", "paneer-bowl", "curd-cup"]
     },
     {
@@ -53,7 +53,7 @@ window.CAMPUS_DATA = {
       targetProtein: 30,
       tasteScore: "3.8 / 10",
       gapStatus: "gap",
-      gapMessage: "High Mess-Skip Probability (Thursday). Surface ₹89–₹99 grilled tikka/paneer upgrades + chilled cold coffee.",
+      gapMessage: "High Mess-Skip Probability (Thursday). Try a protein-rich paneer or chicken option with chilled cold coffee.",
       recommendedIds: ["chicken-tikka-half", "paneer-bowl", "cold-coffee"]
     },
     {
@@ -69,16 +69,9 @@ window.CAMPUS_DATA = {
     }
   ],
 
-  waves: [
-    { id: "w1", time: "1:15 PM", title: "Lecture-Break Wave", cutoff: "Closes in 18m", joined: 18, capacity: 25, dropZone: "Academic Quad Gate" },
-    { id: "w2", time: "5:30 PM", title: "Post-Gym & Chai Wave", cutoff: "Opens at 4:15 PM", joined: 14, capacity: 22, dropZone: "Sports Complex Gate" },
-    { id: "w3", time: "9:15 PM", title: "Mess-Gap Top-Up Wave", cutoff: "Closes in 24m", joined: 19, capacity: 24, dropZone: "Hostel BH-3 Lobby (Wing Runner)" },
-    { id: "w4", time: "11:45 PM", title: "Midnight Study Sprint", cutoff: "Opens at 10:30 PM", joined: 23, capacity: 28, dropZone: "All Hostel Wing Lobbies" }
-  ],
-
   coupons: [
     { code: "CampusPass", desc: "Flat ₹15 off for students", amount: 15, pct: 0, max: 15 },
-    { code: "CAMPUSSYNC", desc: "15% off up to ₹20 on pooled Wave orders", pct: 0.15, max: 20 },
+    { code: "CAMPUSSYNC", desc: "15% off up to ₹20 on campus food orders", pct: 0.15, max: 20 },
     { code: "MESSUP20", desc: "Flat ₹18 off on Food + Instamart combo", pct: 0.18, max: 18 },
     { code: "PROTEIN15", desc: "12% off High-Protein top-ups", pct: 0.12, max: 15 }
   ],
@@ -151,7 +144,7 @@ window.CAMPUS_DATA = {
       mrp: 45,
       protein: "8g Protein",
       kcal: "110 kcal",
-      prep: "Wave Attached",
+      prep: "Campus delivery",
       image: "assets/instamart-coffee.jpg",
       categories: ["all", "veg", "instamart"],
       tag: "Instamart Mess Add-On"
@@ -169,7 +162,7 @@ window.CAMPUS_DATA = {
       mrp: 80,
       protein: "120mg Caffeine",
       kcal: "190 kcal",
-      prep: "Wave Attached",
+      prep: "Campus delivery",
       image: "assets/instamart-coffee.jpg",
       categories: ["all", "veg", "instamart", "midnight"],
       tag: "Midnight Exam Fuel"
@@ -187,7 +180,7 @@ window.CAMPUS_DATA = {
       mrp: 60,
       protein: "10g Protein",
       kcal: "220 kcal",
-      prep: "Wave Attached",
+      prep: "Campus delivery",
       image: "assets/instamart-coffee.jpg",
       categories: ["all", "veg", "protein", "instamart", "midnight"],
       tag: "Hostel Desk Pack"
@@ -208,22 +201,21 @@ window.CAMPUS_DATA = {
       prompt: "Book Dineout table for 15 coding club students tonight at 8 PM near campus, strictly under ₹350/head + comedy show option",
       image: "assets/dineout-feast.jpg",
       mcpFlow: [
-        { server: "https://mcp.swiggy.com/dineout", tool: "search_dineout_venues", payload: "{ guests: 15, max_budget_per_head: 350, time: '20:00', radius_km: 4 }" },
-        { server: "https://mcp.swiggy.com/dineout", tool: "reserve_table_slot", payload: "{ venue: 'The Campus Bistro', party_size: 15, offer: 'Student 25% Flat Off' }" },
-        { server: "https://mcp.swiggy.com/scenes", tool: "search_events", payload: "{ category: 'Comedy', date: 'tonight', group_bundle: true }" },
-        { server: "https://mcp.swiggy.com/food", tool: "search_menu", payload: "{ query: 'student farewell starter wave', guests: 15 }" },
-        { server: "https://mcp.swiggy.com/im", tool: "search_products", payload: "{ query: 'group beverages and essentials', qty: 15 }" }
+        { server: "https://mcp.swiggy.com/dineout", tool: "search_dineout_venues", params: { guests: 15, max_budget_per_head: 350, time: "20:00", radius_km: 4 } },
+        { server: "https://mcp.swiggy.com/dineout", tool: "reserve_table_slot", params: { venue: "The Campus Bistro", party_size: 15, offer: "Student 25% Flat Off" } },
+        { server: "https://mcp.swiggy.com/scenes", tool: "search_events", params: { category: "Comedy", date: "tonight", group_bundle: true } },
+        { server: "https://mcp.swiggy.com/food", tool: "search_menu", params: { query: "student farewell starters", guests: 15 } },
+        { server: "https://mcp.swiggy.com/im", tool: "search_products", params: { query: "group beverages and essentials", qty: 15 } }
       ],
       venueName: "The Campus Bistro • Dineout Verified",
       venueSub: "3.1 km from Main Gate • ★ 4.6 (2.4k ratings) • Instant Student Group Seating",
-      slots: ["7:30 PM", "8:00 PM", "8:30 PM"],
       dealText: "Confirmed 15-seat table • Fixed ₹320/head Combo (Wood-Fired Pizza + Paneer Wraps + Peri-Peri Fries + Mocktails) • Saved ₹1,350.",
       scenesAddon: "Swiggy Scenes Bundle: 'Hostel Stand-Up Night' @ 10:00 PM (₹149/ticket group pass)",
       totalBill: 4800,
       perHead: 320,
       headcount: 15,
       gstNo: "29AABCS1429B1ZS",
-      sponsorText: "Zero convenience fee • Pre-ordered starter wave lands on table at 8:02 PM"
+      sponsorText: "Zero convenience fee • Pre-ordered starter delivery arrives on table at 8:02 PM"
     },
     {
       id: "hackathon",
@@ -231,13 +223,12 @@ window.CAMPUS_DATA = {
       prompt: "Order 60 boxed Paneer & Chicken Roll combos at 2 AM for Annual Tech Fest Hackathon with college GST invoice and sponsor discount",
       image: "assets/chicken-tikka.jpg",
       mcpFlow: [
-        { server: "https://mcp.swiggy.com/food", tool: "search_menu", payload: "{ query: 'Bulk Roll Combo', qty: 60, delivery_window: '02:00 AM Wave' }" },
-        { server: "https://mcp.swiggy.com/im", tool: "search_products", payload: "{ query: 'Cold Coffee 60 pack', sponsor_promo: 'BRAND_WAVE_30' }" },
-        { server: "https://mcp.swiggy.com/food", tool: "place_food_order", payload: "{ gst_billing: true, treasury_entity: 'TechSoc Student Council' }" }
+        { server: "https://mcp.swiggy.com/food", tool: "search_menu", params: { query: "Bulk Roll Combo", qty: 60, delivery_window: "02:00 AM" } },
+        { server: "https://mcp.swiggy.com/im", tool: "search_products", params: { query: "Cold Coffee 60 pack", sponsor_promo: "BRAND_WAVE_30" } },
+        { server: "https://mcp.swiggy.com/food", tool: "place_food_order", params: { gst_billing: true, treasury_entity: "TechSoc Student Council" } }
       ],
-      venueName: "Wave Kitchen Hub + Instamart Bulk Dispatch",
-      venueSub: "2 Dedicated Wave Riders • 2:00 AM Lecture Hall Drop • Brand Sponsor Co-Funded",
-      slots: ["1:30 AM", "2:00 AM", "2:30 AM"],
+      venueName: "Campus Kitchen Hub + Instamart Bulk Dispatch",
+      venueSub: "2 Dedicated Campus Riders • Hackathon Main Atrium Drop • Brand Sponsor Co-Funded",
       dealText: "60 Hot Protein Combos + 60 Chilled Cold Coffees delivered directly to Hackathon Main Atrium.",
       scenesAddon: "FMCG Brand Sponsor Subsidy: -₹30/box co-funded by Beverage Partner (Saved ₹1,800 instantly!)",
       totalBill: 7500,
@@ -252,12 +243,11 @@ window.CAMPUS_DATA = {
       prompt: "Find a chill rooftop cafe for 8 hostel friends after Friday exam under ₹280/head plus live indie gig tickets",
       image: "assets/dineout-feast.jpg",
       mcpFlow: [
-        { server: "https://mcp.swiggy.com/dineout", tool: "search_dineout_venues", payload: "{ guests: 8, ambiance: 'Rooftop', max_per_head: 280 }" },
-        { server: "https://mcp.swiggy.com/scenes", tool: "book_event_tickets", payload: "{ event: 'Campus Indie Acoustic Night', qty: 8 }" }
+        { server: "https://mcp.swiggy.com/dineout", tool: "search_dineout_venues", params: { guests: 8, ambiance: "Rooftop", max_per_head: 280 } },
+        { server: "https://mcp.swiggy.com/scenes", tool: "book_event_tickets", params: { event: "Campus Indie Acoustic Night", qty: 8 } }
       ],
       venueName: "Terrace Brew & Bites • Dineout + Scenes",
       venueSub: "2.4 km from Gate 2 • ★ 4.5 • 30% Swiggy Student DineCash Eligible",
-      slots: ["6:45 PM", "7:30 PM", "8:15 PM"],
       dealText: "8-seat Rooftop Table + Sharing Pizza & Fries Platter @ ₹260/head + Indie Gig entry pass.",
       scenesAddon: "Swiggy Scenes Pass: Front-row student zone unlocked for 'Campus Indie Acoustic Night'",
       totalBill: 2080,
