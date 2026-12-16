@@ -10,12 +10,38 @@
 <body>
   <div id="root"></div>
 
-  <!-- Local React 18 UMD (Zero-Build, Works Offline & Ready for Static Deployment) -->
-  <script src="vendor/react.production.min.js"></script>
-  <script src="vendor/react-dom.production.min.js"></script>
+  <!-- Load local React first for offline use; fall back to CDN in the same order. -->
+  <script>
+    (function () {
+      function loadScript(localUrl, fallbackUrl) {
+        return new Promise(function (resolve, reject) {
+          var script = document.createElement("script");
+          script.src = localUrl;
+          script.onload = resolve;
+          script.onerror = function () {
+            if (!fallbackUrl) return reject(new Error("Could not load " + localUrl));
+            var fallback = document.createElement("script");
+            fallback.src = fallbackUrl;
+            fallback.onload = resolve;
+            fallback.onerror = function () { reject(new Error("Could not load " + fallbackUrl)); };
+            document.head.appendChild(fallback);
+          };
+          document.head.appendChild(script);
+        });
+      }
 
-  <script src="data.js"></script>
-  <script src="components.js"></script>
-  <script src="app.js"></script>
+      loadScript("vendor/react.production.min.js", "https://unpkg.com/react@18/umd/react.production.min.js")
+        .then(function () {
+          return loadScript("vendor/react-dom.production.min.js", "https://unpkg.com/react-dom@18/umd/react-dom.production.min.js");
+        })
+        .then(function () { return loadScript("data.js"); })
+        .then(function () { return loadScript("components.js"); })
+        .then(function () { return loadScript("app.js"); })
+        .catch(function (error) {
+          document.getElementById("root").textContent = "CampusSync could not start. Check that the local files are present, or connect to the internet for the React CDN fallback.";
+          console.error(error);
+        });
+    })();
+  </script>
 </body>
 </html>

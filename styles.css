@@ -3,10 +3,11 @@
   --swiggy-vivid: #FF5200;
   --swiggy-orange-dark: #E26A08;
   --swiggy-cream: #FFF7ED;
+  --teal: #0D9488;
   --swiggy-green: #1BA672;
   --swiggy-green-bg: #ECFDF5;
   --swiggy-dark: #02060C;
-  --dark-slate: #16181F;
+  --dark-slate: #1E293B;
   --med-slate: #3D4152;
   --muted-slate: #686B78;
   --border-light: #E9E9EB;
@@ -26,7 +27,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   background: var(--bg-page);
   color: var(--dark-slate);
   line-height: 1.48;
@@ -55,6 +56,28 @@ button, input, select { font-family: inherit; }
   gap: 14px;
   flex-wrap: wrap;
 }
+
+.constraint-bar {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--swiggy-cream);
+  color: var(--dark-slate);
+  font-size: 11.5px;
+}
+
+.constraint-campus { color: var(--swiggy-orange-dark); font-weight: 800; }
+.mcp-pipeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; }
+.pipeline-step { padding: 8px; border: 1px solid #475569; border-radius: 8px; color: #CBD5E1; font-size: 10.5px; font-weight: 700; }
+.pipeline-step.complete { border-color: #0D9488; background: rgba(13, 148, 136, .15); color: #99F6E4; }
+.menu-select-label { display: grid; gap: 6px; margin: 4px 0 12px; color: var(--dark-slate); font-size: 11.5px; font-weight: 700; }
+.menu-select { width: 100%; padding: 9px 10px; border: 1px solid #CBD5E1; border-radius: 9px; background: #FFFFFF; color: var(--dark-slate); }
+.budget-progress-track { height: 7px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: #E2E8F0; }
+.budget-progress-fill { height: 100%; border-radius: inherit; background: var(--teal); transition: width .2s ease; }
 
 .brand {
   display: flex;

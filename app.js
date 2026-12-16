@@ -39,7 +39,7 @@
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [selectedWaveId, setSelectedWaveId] = useState("w3");
     const [cart, setCart] = useState(loadSavedCart);
-    const [selectedCouponCode, setSelectedCouponCode] = useState("CAMPUSSYNC");
+    const [selectedCouponCode, setSelectedCouponCode] = useState("CampusPass");
     const [weeklyCap, setWeeklyCap] = useState(650);
     const [orderPlacedWave, setOrderPlacedWave] = useState(null);
     const [orderStage, setOrderStage] = useState(0);
@@ -59,8 +59,8 @@
 
     // Tab 4: Unit Economics
     const [batchSize, setBatchSize] = useState(12);
-    const [avgTicket, setAvgTicket] = useState(105);
-    const [runnerPct, setRunnerPct] = useState(100);
+    const [avgTicket, setAvgTicket] = useState(110);
+    const [runnerPct, setRunnerPct] = useState(60);
 
     // Live Swiggy MCP Trace
     const [mcpLogs, setMcpLogs] = useState([
@@ -199,6 +199,7 @@
       null,
       h(C.Navbar, {
         selectedCampusId,
+        campus: activeCampus,
         onSelectCampus: handleSelectCampus,
         searchQuery,
         onSearchChange: setSearchQuery,

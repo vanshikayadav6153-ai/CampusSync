@@ -36,13 +36,13 @@ window.CAMPUS_DATA = {
   messMenus: [
     {
       id: "tue-low-protein",
-      dayLabel: "Tue Dinner: Aloo Gobhi + Watery Dal",
+      dayLabel: "Tuesday Lunch: Aloo Gobhi & Dal (Low Protein)",
       rawItems: "3 Tawa Roti, Steamed Rice, Aloo Gobhi, Yellow Dal (Watery), Onion Salad",
       proteinGrams: 11,
-      targetProtein: 30,
+      targetProtein: 35,
       tasteScore: "4.1 / 10",
       gapStatus: "gap",
-      gapMessage: "Protein Deficit (-19g vs 30g target). Don't skip your prepaid mess—add a ₹69–₹89 high-protein top-up to the 9:15 PM Wave!",
+      gapMessage: "Protein Deficit (-24g vs 35g target). Don't skip your prepaid mess—add a ₹69–₹89 high-protein top-up to the 9:15 PM Wave!",
       recommendedIds: ["egg-bhurji", "paneer-bowl", "curd-cup"]
     },
     {
@@ -58,7 +58,7 @@ window.CAMPUS_DATA = {
     },
     {
       id: "sun-feast",
-      dayLabel: "Sun Special: Paneer Butter Masala + Gulab Jamun",
+      dayLabel: "Sunday Special: Paneer & Curd",
       rawItems: "Paneer Butter Masala, Jeera Rice, Butter Naan, Dal Makhani, Gulab Jamun",
       proteinGrams: 27,
       targetProtein: 30,
@@ -77,6 +77,7 @@ window.CAMPUS_DATA = {
   ],
 
   coupons: [
+    { code: "CampusPass", desc: "Flat ₹15 off for students", amount: 15, pct: 0, max: 15 },
     { code: "CAMPUSSYNC", desc: "15% off up to ₹20 on pooled Wave orders", pct: 0.15, max: 20 },
     { code: "MESSUP20", desc: "Flat ₹18 off on Food + Instamart combo", pct: 0.18, max: 18 },
     { code: "PROTEIN15", desc: "12% off High-Protein top-ups", pct: 0.12, max: 15 }
@@ -85,16 +86,16 @@ window.CAMPUS_DATA = {
   skus: [
     {
       id: "egg-bhurji",
-      name: "Double Egg Bhurji + 2 Butter Pav",
+      name: "Boiled Eggs (4 pc)",
       vendor: "Campus Roll House • Food MCP",
       domain: "food",
       isVeg: false,
       dietLabel: "Egg",
       rating: "4.7",
       reviews: "1.4k",
-      price: 69,
-      mrp: 109,
-      protein: "16g Protein",
+      price: 49,
+      mrp: 69,
+      protein: "24g Protein",
       kcal: "340 kcal",
       prep: "12 min",
       image: "assets/egg-bhurji.jpg",
@@ -103,7 +104,7 @@ window.CAMPUS_DATA = {
     },
     {
       id: "paneer-bowl",
-      name: "150g Peri-Peri Paneer Protein Bowl",
+      name: "Paneer Tikka Wrap",
       vendor: "Protein Shack • Food MCP",
       domain: "food",
       isVeg: true,
@@ -128,7 +129,7 @@ window.CAMPUS_DATA = {
       dietLabel: "Non-Veg",
       rating: "4.6",
       reviews: "2.1k",
-      price: 99,
+      price: 95,
       mrp: 165,
       protein: "24g Protein",
       kcal: "310 kcal",
@@ -139,7 +140,7 @@ window.CAMPUS_DATA = {
     },
     {
       id: "curd-cup",
-      name: "High-Protein Greek Curd + Honey Cup",
+      name: "Amul Protein Lassi",
       vendor: "Swiggy Instamart • /im MCP",
       domain: "im",
       isVeg: true,
@@ -175,16 +176,16 @@ window.CAMPUS_DATA = {
     },
     {
       id: "protein-bar",
-      name: "20g Choco Almond Protein Bar + ORS",
+      name: "Roasted Chana Pack",
       vendor: "Swiggy Instamart • /im MCP",
       domain: "im",
       isVeg: true,
       dietLabel: "Veg",
       rating: "4.7",
       reviews: "840",
-      price: 75,
-      mrp: 99,
-      protein: "20g Protein",
+      price: 45,
+      mrp: 60,
+      protein: "10g Protein",
       kcal: "220 kcal",
       prep: "Wave Attached",
       image: "assets/instamart-coffee.jpg",
@@ -194,8 +195,8 @@ window.CAMPUS_DATA = {
   ],
 
   wingRunnerOrders: [
-    { code: "#WV-901", student: "Aarav S. (BH-3, R-214)", items: "Double Egg Bhurji + Greek Curd", otp: "4821", delivered: true },
-    { code: "#WV-902", student: "Priya M. (BH-3, R-309)", items: "Peri-Peri Paneer Bowl", otp: "7319", delivered: true },
+    { code: "#WV-901", student: "Aarav S. (BH-3, R-214)", items: "Boiled Eggs + Greek Curd", otp: "4821", delivered: false },
+    { code: "#WV-902", student: "Priya M. (BH-3, R-309)", items: "Paneer Tikka Wrap", otp: "7319", delivered: false },
     { code: "#WV-903", student: "Rohan K. (BH-3, R-118)", items: "Tandoori Tikka + Cold Coffee", otp: "5504", delivered: false },
     { code: "#WV-904", student: "Sneha V. (BH-3, R-402)", items: "Double Egg Bhurji + Protein Bar", otp: "9142", delivered: false }
   ],
@@ -203,13 +204,15 @@ window.CAMPUS_DATA = {
   clubScenarios: [
     {
       id: "farewell",
-      label: "Coding Club Farewell (15 Students, <₹350/head)",
+      label: "Coding Club Farewell: 15 students <₹350/head",
       prompt: "Book Dineout table for 15 coding club students tonight at 8 PM near campus, strictly under ₹350/head + comedy show option",
       image: "assets/dineout-feast.jpg",
       mcpFlow: [
         { server: "https://mcp.swiggy.com/dineout", tool: "search_dineout_venues", payload: "{ guests: 15, max_budget_per_head: 350, time: '20:00', radius_km: 4 }" },
         { server: "https://mcp.swiggy.com/dineout", tool: "reserve_table_slot", payload: "{ venue: 'The Campus Bistro', party_size: 15, offer: 'Student 25% Flat Off' }" },
-        { server: "https://mcp.swiggy.com/scenes", tool: "search_events", payload: "{ category: 'Comedy', date: 'tonight', group_bundle: true }" }
+        { server: "https://mcp.swiggy.com/scenes", tool: "search_events", payload: "{ category: 'Comedy', date: 'tonight', group_bundle: true }" },
+        { server: "https://mcp.swiggy.com/food", tool: "search_menu", payload: "{ query: 'student farewell starter wave', guests: 15 }" },
+        { server: "https://mcp.swiggy.com/im", tool: "search_products", payload: "{ query: 'group beverages and essentials', qty: 15 }" }
       ],
       venueName: "The Campus Bistro • Dineout Verified",
       venueSub: "3.1 km from Main Gate • ★ 4.6 (2.4k ratings) • Instant Student Group Seating",
@@ -224,7 +227,7 @@ window.CAMPUS_DATA = {
     },
     {
       id: "hackathon",
-      label: "2 AM Hackathon Fuel (60 Meals + GST)",
+      label: "2 AM Hackathon 60-Meal Drop",
       prompt: "Order 60 boxed Paneer & Chicken Roll combos at 2 AM for Annual Tech Fest Hackathon with college GST invoice and sponsor discount",
       image: "assets/chicken-tikka.jpg",
       mcpFlow: [
